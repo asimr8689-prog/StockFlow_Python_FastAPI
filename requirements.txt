@@ -1,0 +1,14 @@
+# Runtime dependencies (compatible-release ranges; see TECH_STACK.md for the reasoning).
+# After the first successful install, freeze exact versions with:
+#   pip freeze > requirements.lock
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.32,<1.0
+pydantic[email]>=2.9,<3.0
+pydantic-settings>=2.6,<3.0
+SQLAlchemy>=2.0.36,<2.1
+alembic>=1.14,<2.0
+psycopg[binary]>=3.2,<4.0
+PyJWT>=2.10,<3.0
+argon2-cffi>=23.1,<26.0
+redis>=5.2,<8.0
+python-multipart>=0.0.18
