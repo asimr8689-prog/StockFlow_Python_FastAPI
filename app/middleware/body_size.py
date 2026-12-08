@@ -55,25 +55,37 @@ class BodySizeLimitMiddleware:
                 return
 
         received = 0
+        too_large = False
         response_started = False
 
         async def limited_receive() -> Message:
-            nonlocal received
+            nonlocal received, too_large
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
                 if received > self.max_bytes:
+                    too_large = True
                     raise _BodyTooLargeError
             return message
 
-        async def tracking_send(message: Message) -> None:
+        async def guarded_send(message: Message) -> None:
             nonlocal response_started
+            # The app may catch our error and answer with its own status (FastAPI turns it
+            # into a 400). Drop that response so the client gets the 413 below instead.
+            if too_large and not response_started:
+                return
             if message["type"] == "http.response.start":
                 response_started = True
             await send(message)
 
         try:
-            await self.app(scope, limited_receive, tracking_send)
+            await self.app(scope, limited_receive, guarded_send)
         except _BodyTooLargeError:
-            if not response_started:
-                await self._reject(send)
+            pass
+        except Exception:
+            # An app may also wrap our error in another exception.
+            if not too_large or response_started:
+                raise
+
+        if too_large and not response_started:
+            await self._reject(send)
